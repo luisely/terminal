@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACCESS TERMINAL</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=VT323&family=Quantico:wght@400;700&display=swap');
+
+    :root {
+      --green: #00ff41;
+      --green-dim: rgba(0, 255, 65, 0.6);
+      --green-faint: rgba(0, 255, 65, 0.08);
+      --bg: #010301;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "VT323", monospace;
+      color: var(--green);
+    }
+
+    /* ── CRT shell ─────────────────────────────── */
+    .crt {
+      width: min(780px, 92vw);
+      min-height: min(680px, 92vh);
+      position: relative;
+      display: flex;
+      align-items: stretch;
+
+      /* curvatura CRT */
+      border-radius: 12px / 10px;
+      overflow: hidden;
+
+      background: var(--bg);
+
+      box-shadow:
+        0 0 0 2px #0a1f0d,
+        0 0 30px rgba(0, 255, 65, 0.08),
+        0 0 80px rgba(0, 0, 0, 0.9),
+        inset 0 0 60px rgba(0, 0, 0, 0.5);
+    }
+
+    /* vignette nas bordas */
+    .crt::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 60%,
+        rgba(0, 0, 0, 0.55) 100%
+      );
+      z-index: 10;
+    }
+
+    /* scanlines fixas */
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.18) 3px
+      );
+    }
+
+    /* scanline móvel */
+    .scanline-moving {
+      position: absolute;
+      left: 0; right: 0;
+      height: 80px;
+      pointer-events: none;
+      z-index: 12;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(0, 255, 65, 0.022),
+        transparent
+      );
+      animation: scan 7s linear infinite;
+      top: -80px;
+    }
+
+    @keyframes scan {
+      0%   { top: -80px; }
+      100% { top: 100%; }
+    }
+
+    /* flicker */
+    .flicker {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 13;
+      animation: flicker 8s infinite;
+      background: transparent;
+    }
+
+    @keyframes flicker {
+      0%,  95%, 97%, 99%, 100% { opacity: 1; }
+      96%                       { opacity: 0.85; }
+      98%                       { opacity: 0.92; }
+    }
+
+    /* ── conteúdo ──────────────────────────────── */
+    .screen {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      padding: 36px 44px 60px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── header ────────────────────────────────── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0, 255, 65, 0.35);
+      padding-bottom: 10px;
+      margin-bottom: 32px;
+      font-size: 18px;
+      opacity: 0.75;
+      letter-spacing: 2px;
+    }
+
+    /* ── boot lines ────────────────────────────── */
+    .boot-log {
+      font-size: 17px;
+      line-height: 1.7;
+      margin-bottom: 28px;
+      opacity: 0.55;
+      height: 8.5em;
+      overflow: hidden;
+    }
+
+    .boot-line {
+      display: flex;
+      align-items: baseline;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 0;
+      opacity: 0;
+    }
+
+    .boot-line.visible {
+      animation: type-in 1.2s steps(40, end) forwards;
+    }
+
+    .boot-label { flex-shrink: 0; }
+
+    .boot-dots {
+      flex: 1;
+      overflow: hidden;
+      margin: 0 6px;
+      border-bottom: 1px dotted rgba(0, 255, 65, 0.35);
+      position: relative;
+      top: -3px;
+      min-width: 20px;
+    }
+
+    .boot-line .ok   { flex-shrink: 0; color: var(--green); }
+    .boot-line .warn { flex-shrink: 0; color: #ffcc00; }
+
+    @keyframes type-in {
+      from { max-width: 0; opacity: 1; }
+      to   { max-width: 100%; opacity: 1; }
+    }
+
+    /* ── separator ─────────────────────────────── */
+    .sep {
+      border: none;
+      border-top: 1px solid rgba(0, 255, 65, 0.2);
+      margin-bottom: 32px;
+    }
+
+    /* ── título ────────────────────────────────── */
+    .title {
+      font-size: 30px;
+      text-align: center;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+      text-shadow: 0 0 8px var(--green), 0 0 20px rgba(0, 255, 65, 0.4);
+    }
+
+    .subtitle {
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 3px;
+      opacity: 0.6;
+      margin-bottom: 36px;
+    }
+
+    /* ── prompt + input ────────────────────────── */
+    .prompt-line {
+      font-size: 20px;
+      margin-bottom: 18px;
+      letter-spacing: 1px;
+      opacity: 0.75;
+    }
+
+    .prompt-line::before {
+      content: "> ";
+      opacity: 0.5;
+    }
+
+    /* ── PIN boxes ─────────────────────────────── */
+    .pin-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .pin-box {
+      width: 52px;
+      height: 64px;
+      background: transparent;
+      border: 1px solid rgba(0, 255, 65, 0.35);
+      color: var(--green);
+      font-family: "Quantico", monospace;
+      font-size: 36px;
+      text-align: center;
+      outline: none;
+      caret-color: transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      filter: drop-shadow(0 0 3px rgba(0, 255, 65, 0));
+    }
+
+    .pin-box:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(0, 255, 65, 0.3), inset 0 0 6px rgba(0, 255, 65, 0.06);
+      filter: drop-shadow(0 0 4px var(--green));
+    }
+
+    .pin-box.filled {
+      border-color: rgba(0, 255, 65, 0.7);
+      text-shadow: 0 0 6px var(--green);
+    }
+
+    /* ── botão ─────────────────────────────────── */
+    .btn {
+      display: inline-block;
+      background: transparent;
+      border: 1px solid rgba(0, 255, 65, 0.5);
+      color: var(--green);
+      font-family: inherit;
+      font-size: 20px;
+      padding: 7px 28px;
+      cursor: pointer;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      transition: background 0.1s, box-shadow 0.1s;
+    }
+
+    .btn:hover, .btn:focus {
+      background: var(--green);
+      color: #000;
+      box-shadow: 0 0 18px rgba(0, 255, 65, 0.45);
+      outline: none;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      text-decoration: none;
+      opacity: 0.45;
+      font-size: 17px;
+      padding: 7px 18px;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus {
+      opacity: 1;
+    }
+
+    .btn.pressed {
+      background: var(--green);
+      color: #000;
+      box-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    /* ── status ────────────────────────────────── */
+    #status {
+      margin-top: 28px;
+      font-size: 20px;
+      letter-spacing: 2px;
+      min-height: 28px;
+      opacity: 0.75;
+      text-align: center;
+    }
+
+    #status.success {
+      opacity: 1;
+      text-shadow: 0 0 6px var(--green), 0 0 18px var(--green);
+      animation: pulse-glow 1s ease-in-out infinite alternate;
+    }
+
+    #status.error { color: var(--green); opacity: 1; }
+
+    @keyframes pulse-glow {
+      from { text-shadow: 0 0 4px var(--green), 0 0 10px var(--green); }
+      to   { text-shadow: 0 0 10px var(--green), 0 0 28px var(--green), 0 0 40px rgba(0,255,65,0.4); }
+    }
+
+    /* ── cursor blink ──────────────────────────── */
+    .blink { animation: blink 1s step-end infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* ── footer ────────────────────────────────── */
+    .footer {
+      position: absolute;
+      bottom: 18px;
+      left: 44px;
+      right: 44px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      opacity: 0.35;
+      letter-spacing: 2px;
+      z-index: 5;
+    }
+
+    /* ── glitch no título ──────────────────────── */
+    .glitch {
+      position: relative;
+      display: inline-block;
+    }
+
+    .glitch::before,
+    .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0; top: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .glitch::before {
+      color: #00ffff;
+      animation: glitch-top 6s infinite;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+      opacity: 0;
+    }
+
+    .glitch::after {
+      color: #ff00ff;
+      animation: glitch-bot 6s infinite;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+      opacity: 0;
+    }
+
+    @keyframes glitch-top {
+      0%,89%,91%,100% { transform: none; opacity: 0; }
+      90% { transform: translateX(-3px); opacity: 0.7; }
+    }
+
+    @keyframes glitch-bot {
+      0%,89%,91%,100% { transform: none; opacity: 0; }
+      90% { transform: translateX(3px); opacity: 0.7; }
+    }
+
+    /* ── responsive ────────────────────────────── */
+    @media (max-width: 600px) {
+      .screen { padding: 24px 22px 56px; }
+      .footer { left: 22px; right: 22px; }
+      .title  { font-size: 22px; letter-spacing: 3px; }
+      .pin-box { width: 40px; height: 52px; font-size: 28px; }
+      .pin-row { gap: 8px; }
+      .boot-log { font-size: 15px; }
+    }
+
+    @media (min-width: 1600px) {
+      .screen     { padding: 52px 64px 80px; }
+      .footer     { left: 64px; right: 64px; bottom: 24px; font-size: 18px; }
+      .header     { font-size: 22px; margin-bottom: 40px; }
+      .title      { font-size: 38px; }
+      .subtitle   { font-size: 22px; margin-bottom: 48px; }
+      .prompt-line{ font-size: 24px; }
+      .btn        { font-size: 24px; padding: 10px 36px; }
+      .btn-secondary { font-size: 20px; }
+      #status     { font-size: 24px; margin-top: 36px; }
+      .pin-box    { width: 66px; height: 82px; font-size: 48px; }
+      .pin-row    { gap: 16px; margin-bottom: 36px; }
+      .boot-log   { font-size: 20px; }
+      .boot-label { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="crt">
+  <div class="scanlines"></div>
+  <div class="scanline-moving"></div>
+  <div class="flicker"></div>
+
+  <div class="screen">
+
+    <div class="header">
+      <span>SYS://ACCESS_TERMINAL</span>
+      <span class="blink">&#9646;</span>
+    </div>
+
+    <div class="boot-log" id="boot-log" aria-hidden="true"></div>
+
+    <hr class="sep" id="sep" style="opacity:0">
+
+    <div class="title">
+      <span class="glitch" data-text="AUTHENTICATION">AUTHENTICATION</span>
+    </div>
+    <div class="subtitle">ACCESS CODE REQUIRED</div>
+
+    <form id="form">
+
+      <div class="pin-row" id="pin-row">
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 1" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 2" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 3" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 4" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 5" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 6" />
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" type="submit">[ AUTHENTICATE ]</button>
+        <a class="btn btn-secondary" href="/stage/1">[ TRY HERE ]</a>
+      </div>
+
+    </form>
+
+    <div id="status" class="status">AWAITING INPUT<span class="blink">_</span></div>
+
+  </div>
+
+  <div class="footer">
+    <span>PROTOCOL: TOTP-SHA1</span>
+    <span id="clock"></span>
+  </div>
+
+</main>
+
+<script src="/app.js"></script>
+<script src="/boot.js"></script>
+
+</body>
+</html>

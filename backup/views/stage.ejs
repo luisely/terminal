@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>ACCESS TERMINAL — STAGE <%= id %></title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=VT323&family=Quantico:wght@400;700&display=swap');
+
+    :root { --green: #00ff41; --bg: #010301; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; min-height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "VT323", monospace;
+      color: var(--green);
+    }
+
+    .crt {
+      width: min(780px, 92vw);
+      margin: 24px 0;
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      border-radius: 12px / 10px;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow:
+        0 0 0 2px #0a1f0d,
+        0 0 30px rgba(0,255,65,0.08),
+        0 0 80px rgba(0,0,0,0.9),
+        inset 0 0 60px rgba(0,0,0,0.5);
+    }
+
+    .crt::after {
+      content: "";
+      position: absolute; inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.55) 100%);
+      z-index: 10;
+    }
+
+    .scanlines {
+      position: absolute; inset: 0; pointer-events: none; z-index: 11;
+      background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 3px);
+    }
+
+    .scanline-moving {
+      position: absolute; left: 0; right: 0; height: 80px;
+      pointer-events: none; z-index: 12;
+      background: linear-gradient(to bottom, transparent, rgba(0,255,65,0.022), transparent);
+      animation: scan 7s linear infinite; top: -80px;
+    }
+
+    @keyframes scan { 0% { top: -80px; } 100% { top: 100%; } }
+
+    .flicker {
+      position: absolute; inset: 0; pointer-events: none; z-index: 13;
+      animation: flicker 8s infinite; background: transparent;
+    }
+
+    @keyframes flicker {
+      0%, 95%, 97%, 99%, 100% { opacity: 1; }
+      96% { opacity: 0.85; }
+      98% { opacity: 0.92; }
+    }
+
+    .screen {
+      position: relative; z-index: 5;
+      width: 100%;
+      padding: 24px 32px 50px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0,255,65,0.35);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      font-size: 18px;
+      opacity: 0.75;
+      letter-spacing: 2px;
+    }
+
+    /* Stage progress dots */
+    .stage-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .stage-dot {
+      width: 14px; height: 14px;
+      border: 1px solid rgba(0,255,65,0.3);
+      background: transparent;
+      transition: background 0.3s, box-shadow 0.3s, border-color 0.3s;
+    }
+
+    .stage-dot.done {
+      background: var(--green);
+      border-color: var(--green);
+      box-shadow: 0 0 6px var(--green), 0 0 12px rgba(0,255,65,0.5);
+    }
+
+    .stage-dot.current {
+      border-color: rgba(0,255,65,0.7);
+      box-shadow: 0 0 4px rgba(0,255,65,0.3);
+      animation: pulse-dot 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-dot {
+      from { box-shadow: 0 0 3px rgba(0,255,65,0.2); }
+      to   { box-shadow: 0 0 8px rgba(0,255,65,0.5); }
+    }
+
+    .blink { animation: blink 1s step-end infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .stage-label {
+      font-size: 14px; letter-spacing: 3px;
+      opacity: 0.4; margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: 28px; letter-spacing: 5px;
+      margin-bottom: 16px;
+      text-shadow: 0 0 8px var(--green), 0 0 20px rgba(0,255,65,0.4);
+    }
+
+    .enigma {
+      font-size: 19px; line-height: 1.6;
+      opacity: 0.8; margin-bottom: 20px;
+      border-left: 2px solid rgba(0,255,65,0.25);
+      padding-left: 14px;
+      white-space: pre-line;
+      /* Desabilita seleção de texto */
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Player dentro do enigma não herda white-space nem line-height grandes */
+    .enigma .player,
+    .enigma .player * { white-space: normal; line-height: 1; }
+
+    /* Técnica de embaralhamento: cada palavra é um span flex com letras
+       em ordem aleatória no DOM, reordenadas visualmente por CSS order.
+       Quem copia o texto vê lixo. */
+    .enigma .w {
+      display: inline-flex;
+    }
+
+    .enigma .w .c {
+      display: inline;
+    }
+
+    .enigma .hi { opacity: 1; }
+
+    /* ── Audio player ──────────────────────────────── */
+    .player {
+      margin-top: 14px;
+      border: 1px solid rgba(0,255,65,0.25);
+      padding: 8px 12px;
+      background: rgba(0,255,65,0.02);
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      background: transparent;
+      border: 1px solid rgba(0,255,65,0.5);
+      color: var(--green);
+      font-family: inherit;
+      font-size: 14px;
+      width: 30px; height: 30px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.1s;
+    }
+
+    .play-btn:hover { background: var(--green); color: #000; }
+
+    /* Waveform + progresso integrados */
+    .waveform-wrap {
+      flex: 1;
+      position: relative;
+      height: 30px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .waveform {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: block;
+    }
+
+    /* Linha vertical de progresso — sobreposta ao canvas */
+    .playhead {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1px;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      left: 0%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .player-times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 22px;
+      opacity: 0.65;
+      margin-top: 3px;
+    }
+
+    .prompt-line {
+      font-size: 18px; margin-bottom: 12px;
+      letter-spacing: 1px; opacity: 0.65;
+    }
+
+    .prompt-line::before { content: "> "; opacity: 0.4; }
+
+    .pin-row {
+      display: flex; justify-content: center;
+      gap: 12px; margin-bottom: 20px;
+    }
+
+    .pin-box {
+      width: 52px; height: 64px;
+      background: transparent;
+      border: 1px solid rgba(0,255,65,0.35);
+      color: var(--green);
+      font-family: "Quantico", monospace; font-size: 36px;
+      text-align: center; outline: none;
+      caret-color: transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .pin-box:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(0,255,65,0.3), inset 0 0 6px rgba(0,255,65,0.06);
+    }
+
+    .pin-box.filled { border-color: rgba(0,255,65,0.7); text-shadow: 0 0 6px var(--green); }
+
+    .btn {
+      display: block; margin: 0 auto;
+      background: transparent;
+      border: 1px solid rgba(0,255,65,0.5);
+      color: var(--green);
+      font-family: inherit; font-size: 20px;
+      padding: 7px 28px; cursor: pointer;
+      letter-spacing: 3px; text-transform: uppercase;
+      transition: background 0.1s, box-shadow 0.1s;
+    }
+
+    .btn:hover, .btn:focus {
+      background: var(--green); color: #000;
+      box-shadow: 0 0 18px rgba(0,255,65,0.45); outline: none;
+    }
+
+    .btn.pressed { background: var(--green); color: #000; transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+
+    #status {
+      margin-top: 18px; font-size: 20px;
+      letter-spacing: 2px; min-height: 28px;
+      opacity: 0.75; text-align: center;
+    }
+
+    #status.error  { opacity: 1; }
+    #status.success {
+      opacity: 1;
+      animation: pulse-glow 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-glow {
+      from { text-shadow: 0 0 4px var(--green), 0 0 10px var(--green); }
+      to   { text-shadow: 0 0 10px var(--green), 0 0 28px var(--green), 0 0 40px rgba(0,255,65,0.4); }
+    }
+
+    .footer {
+      position: absolute; bottom: 12px; left: 32px; right: 32px;
+      display: flex; justify-content: space-between;
+      font-size: 15px; opacity: 0.35; letter-spacing: 2px; z-index: 5;
+    }
+
+    @media (max-width: 600px) {
+      html, body { align-items: flex-start; }
+      .screen { padding: 18px 18px 44px; }
+      .footer { left: 18px; right: 18px; }
+      .title  { font-size: 20px; letter-spacing: 3px; }
+      .enigma { font-size: 16px; line-height: 1.5; }
+      .header { font-size: 15px; }
+      .pin-box { width: 38px; height: 48px; font-size: 26px; }
+      .pin-row { gap: 7px; }
+    }
+
+    @media (min-width: 1600px) {
+      .screen      { padding: 48px 64px 80px; }
+      .footer      { left: 64px; right: 64px; bottom: 24px; font-size: 18px; }
+      .header      { font-size: 22px; margin-bottom: 28px; }
+      .stage-label { font-size: 17px; }
+      .title       { font-size: 36px; }
+      .enigma      { font-size: 24px; line-height: 1.5; margin-bottom: 32px; }
+      .prompt-line { font-size: 22px; }
+      .btn         { font-size: 24px; padding: 10px 36px; }
+      #status      { font-size: 24px; }
+      .pin-box     { width: 66px; height: 82px; font-size: 48px; }
+      .pin-row     { gap: 16px; margin-bottom: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="crt">
+  <div class="scanlines"></div>
+  <div class="scanline-moving"></div>
+  <div class="flicker"></div>
+
+  <div class="screen">
+
+    <div class="header">
+      <span>SYS://ACCESS_TERMINAL</span>
+      <div class="stage-dots">
+        <% for (let i = 0; i < total; i++) { %>
+          <div class="stage-dot <%= completed[i] ? 'done' : (i + 1 === id ? 'current' : '') %>"></div>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="stage-label">STAGE 0<%= id %> / 0<%= total %></div>
+
+    <div class="title"><%= title %></div>
+
+    <div class="enigma"><%- include(`enigmas/stage${id}.ejs`) %></div>
+
+    <div class="prompt-line">ENTER 6-DIGIT CODE</div>
+
+    <form id="form" data-stage="<%= id %>">
+      <div class="pin-row">
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 1" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 2" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 3" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 4" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 5" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 6" />
+      </div>
+
+      <button class="btn" type="submit">[ CONFIRM ]</button>
+    </form>
+
+    <div id="status" class="status">AWAITING INPUT<span class="blink">_</span></div>
+
+  </div>
+
+  <div class="footer">
+    <span>STAGE: 0<%= id %></span>
+    <span id="clock"></span>
+  </div>
+
+</main>
+
+<script src="/stage.js"></script>
+<script src="/player.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACCESS TERMINAL</title>
+  <link rel="stylesheet" href="/terminal.css" />
+  <style>
+    /* ── index-specific overrides ──────────────────────── */
+    :root {
+      --screen-pad:      36px 44px 60px;
+      --header-pb:       10px;
+      --header-mb:       32px;
+      --footer-bottom:   18px;
+      --footer-h:        44px;
+      --pin-row-mb:      32px;
+      --status-mt:       28px;
+      --prompt-fs:       20px;
+      --prompt-mb:       18px;
+      --prompt-opacity:  0.75;
+      --prompt-caret-op: 0.5;
+    }
+
+    html, body { height: 100%; }
+
+    .crt { min-height: min(680px, 92vh); }
+
+    /* Título centralizado */
+    .title {
+      font-size: 30px;
+      text-align: center;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 3px;
+      opacity: 0.6;
+      margin-bottom: 36px;
+    }
+
+    /* Botão inline para o btn-row */
+    .btn { display: inline-block; }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      text-decoration: none;
+      opacity: 0.45;
+      font-size: 17px;
+      padding: 7px 18px;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus { opacity: 1; }
+
+    .btn.pressed { box-shadow: 0 0 8px rgba(0, 255, 65, 0.3); }
+
+    /* Boot log */
+    .boot-log {
+      font-size: 17px;
+      line-height: 1.7;
+      margin-bottom: 28px;
+      opacity: 0.55;
+      height: 8.5em;
+      overflow: hidden;
+    }
+
+    .boot-line {
+      display: flex;
+      align-items: baseline;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 0;
+      opacity: 0;
+    }
+
+    .boot-line.visible {
+      animation: type-in 1.2s steps(40, end) forwards;
+    }
+
+    .boot-label { flex-shrink: 0; }
+
+    .boot-dots {
+      flex: 1;
+      overflow: hidden;
+      margin: 0 6px;
+      border-bottom: 1px dotted rgba(0, 255, 65, 0.35);
+      position: relative;
+      top: -3px;
+      min-width: 20px;
+    }
+
+    .boot-line .ok   { flex-shrink: 0; color: var(--green); }
+    .boot-line .warn { flex-shrink: 0; color: #ffcc00; }
+
+    @keyframes type-in {
+      from { max-width: 0; opacity: 1; }
+      to   { max-width: 100%; opacity: 1; }
+    }
+
+    .sep {
+      border: none;
+      border-top: 1px solid rgba(0, 255, 65, 0.2);
+      margin-bottom: 32px;
+    }
+
+    /* Pin box com drop-shadow extra no index */
+    .pin-box {
+      filter: drop-shadow(0 0 3px rgba(0, 255, 65, 0));
+    }
+
+    .pin-box:focus {
+      filter: drop-shadow(0 0 4px var(--green));
+    }
+
+    /* Glitch */
+    .glitch { position: relative; display: inline-block; }
+
+    .glitch::before, .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0; top: 0;
+      width: 100%; overflow: hidden;
+    }
+
+    .glitch::before {
+      color: #00ffff;
+      animation: glitch-top 6s infinite;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+      opacity: 0;
+    }
+
+    .glitch::after {
+      color: #ff00ff;
+      animation: glitch-bot 6s infinite;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+      opacity: 0;
+    }
+
+    @keyframes glitch-top {
+      0%,89%,91%,100% { transform: none; opacity: 0; }
+      90% { transform: translateX(-3px); opacity: 0.7; }
+    }
+
+    @keyframes glitch-bot {
+      0%,89%,91%,100% { transform: none; opacity: 0; }
+      90% { transform: translateX(3px); opacity: 0.7; }
+    }
+
+    /* Responsive overrides */
+    @media (max-width: 600px) {
+      .screen { padding: 24px 22px 56px; }
+      .footer { left: 22px; right: 22px; }
+      .title  { font-size: 22px; letter-spacing: 3px; }
+      .pin-box { width: 40px; height: 52px; font-size: 28px; }
+      .pin-row { gap: 8px; }
+      .boot-log { font-size: 15px; }
+    }
+
+    @media (min-width: 1600px) {
+      .screen      { padding: 52px 64px 80px; }
+      .header      { font-size: 22px; margin-bottom: 40px; }
+      .title       { font-size: 38px; }
+      .subtitle    { font-size: 22px; margin-bottom: 48px; }
+      .prompt-line { font-size: 24px; }
+      .btn-secondary { font-size: 20px; }
+      #status      { margin-top: 36px; }
+      .pin-row     { margin-bottom: 36px; }
+      .boot-log    { font-size: 20px; }
+      .boot-label  { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="crt">
+  <div class="scanlines"></div>
+  <div class="scanline-moving"></div>
+  <div class="flicker"></div>
+
+  <div class="screen">
+
+    <div class="header">
+      <span>SYS://ACCESS_TERMINAL</span>
+      <span class="blink">&#9646;</span>
+    </div>
+
+    <div class="boot-log" id="boot-log" aria-hidden="true"></div>
+
+    <hr class="sep" id="sep" style="opacity:0">
+
+    <div class="title">
+      <span class="glitch" data-text="AUTHENTICATION">AUTHENTICATION</span>
+    </div>
+    <div class="subtitle">ACCESS CODE REQUIRED</div>
+
+    <form id="form">
+
+      <div class="pin-row" id="pin-row">
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 1" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 2" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 3" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 4" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 5" />
+        <input class="pin-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" aria-label="Digit 6" />
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" type="submit">[ AUTHENTICATE ]</button>
+        <a class="btn btn-secondary" href="/stage/1">[ TRY HERE ]</a>
+      </div>
+
+    </form>
+
+    <div id="status" class="status">AWAITING INPUT<span class="blink">_</span></div>
+
+  </div>
+
+  <div class="footer">
+    <span>PROTOCOL: TOTP-SHA1</span>
+    <span id="clock"></span>
+  </div>
+
+</main>
+
+<script src="/app.js"></script>
+<script src="/boot.js"></script>
+
+</body>
+</html>

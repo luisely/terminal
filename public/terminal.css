@@ -1,0 +1,283 @@
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Quantico:wght@400;700&display=swap');
+
+@font-face {
+  font-family: "Fixedsys";
+  src: url("/assets/fonts/fixedsys-8514oem-unicode.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* ── Variables ─────────────────────────────────────────────────── */
+:root {
+  --green:       #00ff41;
+  --green-dim:   rgba(0, 255, 65, 0.6);
+  --green-faint: rgba(0, 255, 65, 0.08);
+  --bg:          #010301;
+
+  /* Spacing tokens — overridden per-page */
+  --screen-pad:      36px 44px 60px;
+  --header-pb:       10px;
+  --header-mb:       32px;
+  --footer-bottom:   18px;
+  --footer-h:        44px;  /* left/right */
+  --pin-row-mb:      32px;
+  --status-mt:       28px;
+  --prompt-fs:       20px;
+  --prompt-mb:       18px;
+  --prompt-opacity:  0.75;
+  --prompt-caret-op: 0.5;
+}
+
+/* ── Reset ─────────────────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Base ──────────────────────────────────────────────────────── */
+html, body {
+  width: 100%; min-height: 100%;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "VT323", monospace;
+  color: var(--green);
+}
+
+/* ── CRT shell ─────────────────────────────────────────────────── */
+.crt {
+  width: min(780px, 92vw);
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: 12px / 10px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 2px #0a1f0d,
+    0 0 30px rgba(0, 255, 65, 0.08),
+    0 0 80px rgba(0, 0, 0, 0.9),
+    inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Vignette */
+.crt::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.55) 100%);
+  z-index: 10;
+}
+
+/* Scanlines fixas */
+.scanlines {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 11;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px, transparent 2px,
+    rgba(0, 0, 0, 0.18) 3px
+  );
+}
+
+/* Scanline móvel */
+.scanline-moving {
+  position: absolute; left: 0; right: 0; height: 80px;
+  pointer-events: none; z-index: 12;
+  background: linear-gradient(to bottom, transparent, rgba(0,255,65,0.022), transparent);
+  animation: scan 7s linear infinite;
+  top: -80px;
+}
+
+@keyframes scan { 0% { top: -80px; } 100% { top: 100%; } }
+
+/* Flicker */
+.flicker {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 13;
+  animation: flicker 8s infinite;
+  background: transparent;
+}
+
+@keyframes flicker {
+  0%, 95%, 97%, 99%, 100% { opacity: 1; }
+  96%  { opacity: 0.85; }
+  98%  { opacity: 0.92; }
+}
+
+/* ── Screen content ────────────────────────────────────────────── */
+.screen {
+  position: relative; z-index: 5;
+  width: 100%;
+  padding: var(--screen-pad);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.35);
+  padding-bottom: var(--header-pb);
+  margin-bottom: var(--header-mb);
+  font-size: 18px;
+  opacity: 0.75;
+  letter-spacing: 2px;
+}
+
+/* ── Title ─────────────────────────────────────────────────────── */
+.title {
+  text-shadow: 0 0 8px var(--green), 0 0 20px rgba(0, 255, 65, 0.4);
+}
+
+/* ── Prompt line ───────────────────────────────────────────────── */
+.prompt-line {
+  font-size: var(--prompt-fs);
+  margin-bottom: var(--prompt-mb);
+  letter-spacing: 1px;
+  opacity: var(--prompt-opacity);
+}
+
+.prompt-line::before {
+  content: "> ";
+  opacity: var(--prompt-caret-op);
+}
+
+/* ── PIN boxes ─────────────────────────────────────────────────── */
+.pin-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: var(--pin-row-mb);
+}
+
+.pin-box {
+  width: 52px; height: 64px;
+  background: transparent;
+  border: 1px solid rgba(0, 255, 65, 0.35);
+  color: var(--green);
+  font-family: "Quantico", monospace;
+  font-size: 36px;
+  text-align: center;
+  outline: none;
+  caret-color: transparent;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pin-box:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(0, 255, 65, 0.3), inset 0 0 6px rgba(0, 255, 65, 0.06);
+  outline: none;
+}
+
+.pin-box.filled {
+  border-color: rgba(0, 255, 65, 0.7);
+  text-shadow: 0 0 6px var(--green);
+}
+
+.pin-box.filled:focus {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+  text-shadow: none;
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.5);
+  outline: none;
+}
+
+.pin-box::selection {
+  background: var(--green);
+  color: #000;
+}
+
+/* ── Button ────────────────────────────────────────────────────── */
+.btn {
+  background: transparent;
+  border: 1px solid rgba(0, 255, 65, 0.5);
+  color: var(--green);
+  font-family: inherit;
+  font-size: 20px;
+  padding: 7px 28px;
+  cursor: pointer;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transition: background 0.1s, box-shadow 0.1s;
+}
+
+.btn:hover, .btn:focus {
+  background: var(--green);
+  color: #000;
+  box-shadow: 0 0 18px rgba(0, 255, 65, 0.45);
+  outline: none;
+}
+
+.btn.pressed {
+  background: var(--green);
+  color: #000;
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Status ────────────────────────────────────────────────────── */
+#status {
+  margin-top: var(--status-mt);
+  font-size: 20px;
+  letter-spacing: 2px;
+  min-height: 28px;
+  opacity: 0.75;
+  text-align: center;
+}
+
+#status.success {
+  opacity: 1;
+  text-shadow: 0 0 6px var(--green), 0 0 18px var(--green);
+  animation: pulse-glow 1s ease-in-out infinite alternate;
+}
+
+#status.error { opacity: 1; }
+
+@keyframes pulse-glow {
+  from { text-shadow: 0 0 4px var(--green), 0 0 10px var(--green); }
+  to   { text-shadow: 0 0 10px var(--green), 0 0 28px var(--green), 0 0 40px rgba(0,255,65,0.4); }
+}
+
+/* ── Blink ─────────────────────────────────────────────────────── */
+.blink { animation: blink 1s step-end infinite; }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.footer {
+  position: absolute;
+  bottom: var(--footer-bottom);
+  left: var(--footer-h);
+  right: var(--footer-h);
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  opacity: 0.35;
+  letter-spacing: 2px;
+  z-index: 5;
+}
+
+/* ── Responsive: mobile ────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .pin-box { width: 38px; height: 48px; font-size: 26px; }
+  .pin-row { gap: 7px; }
+}
+
+/* ── Responsive: 2K+ ───────────────────────────────────────────── */
+@media (min-width: 1600px) {
+  .footer  { left: 64px; right: 64px; bottom: 24px; font-size: 18px; }
+  .btn     { font-size: 24px; padding: 10px 36px; }
+  #status  { font-size: 24px; }
+  .pin-box { width: 66px; height: 82px; font-size: 48px; }
+  .pin-row { gap: 16px; }
+}
